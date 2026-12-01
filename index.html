@@ -3,301 +3,278 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
 <title>Stand Survivor</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#0b0812;color:#f5edff;font-family:Arial,sans-serif}
-header{background:#140d20;border-bottom:1px solid #55316f;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;position:sticky;top:0}
-.logo{font-size:20px;font-weight:900;color:#d8b45b}
-.logo span{color:#bb72ff}
-button{background:#271638;color:white;border:1px solid #70459a;border-radius:12px;padding:12px;font-weight:bold;min-height:44px;cursor:pointer}
-button:active{transform:scale(.98)}
-.primary{background:linear-gradient(120deg,#7635bb,#b63dce);border:0}
-.gold{background:linear-gradient(120deg,#b88925,#efd16b);color:#1b1005;border:0}
-button:disabled{opacity:.5}
-main{max-width:950px;margin:auto;padding:14px}
-.card{background:#171021;border:1px solid #3c2853;border-radius:16px;padding:15px;margin-bottom:12px}
-h1{font-size:26px;color:#d8b45b}
-h2{font-size:19px;color:#d8b45b}
-h3{margin:8px 0}
-p{color:#c6b6d8}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:15px 0}
-.tabs button.active{background:#8c43c5}
-.stat{display:inline-block;background:#090610;border:1px solid #382448;border-radius:10px;padding:9px;margin:3px}
-#avatar{width:38px;height:38px;border-radius:50%;object-fit:cover}
-.profile{display:flex;align-items:center;gap:7px}
+*{box-sizing:border-box;touch-action:none}
+body{margin:0;background:#090914;color:#fff;font-family:Arial,sans-serif;overflow:hidden}
+canvas{display:block;width:100vw;height:100dvh;background:#101020}
+#hud{position:fixed;top:10px;left:10px;right:10px;pointer-events:none;display:flex;justify-content:space-between;gap:8px}
+.box{background:#17172be8;border:1px solid #6c57ff;border-radius:12px;padding:9px 12px;font-size:13px;box-shadow:0 0 15px #4433aa55}
+#hpWrap{position:fixed;top:65px;left:10px;width:190px;height:15px;background:#401a2a;border:1px solid #ff5577;border-radius:20px;overflow:hidden}
+#hp{height:100%;width:100%;background:linear-gradient(90deg,#ff315d,#ff8b67);transition:width .15s}
+#message{position:fixed;top:95px;left:50%;transform:translateX(-50%);font-weight:bold;text-align:center;color:#ffdd66;text-shadow:0 0 12px #ff9900;pointer-events:none}
+#joystick{position:fixed;bottom:28px;left:28px;width:120px;height:120px;border-radius:50%;border:2px solid #7d6cff88;background:#29244877;display:flex;align-items:center;justify-content:center}
+#stick{width:48px;height:48px;border-radius:50%;background:#a18affcc;border:2px solid #fff4;box-shadow:0 0 15px #8b75ff}
+#overlay{position:fixed;inset:0;background:#080812ee;display:flex;align-items:center;justify-content:center;padding:20px}
+.panel{max-width:440px;width:100%;background:#17172a;border:1px solid #705bff;border-radius:20px;padding:25px;text-align:center;box-shadow:0 0 40px #5544aa44}
+h1{color:#b5a6ff;margin:0 0 8px;font-size:32px}
+button{border:0;border-radius:12px;padding:15px 25px;background:linear-gradient(90deg,#6754ff,#b34dff);color:white;font-size:17px;font-weight:bold;margin-top:12px}
+.small{color:#aaa;font-size:13px;line-height:1.6}
 .hidden{display:none!important}
-.zone{min-height:140px}
-.log{background:#08060d;padding:10px;border-radius:10px;max-height:160px;overflow:auto}
-input,select{width:100%;padding:10px;margin:6px 0;background:#0b0812;color:white;border:1px solid #49335f;border-radius:9px}
-.bar{height:12px;background:#401d32;border-radius:20px;overflow:hidden}
-.bar div{height:100%;background:#fb527c}
-.small{font-size:12px;color:#a998bd}
+#pause{position:fixed;top:12px;right:12px;pointer-events:auto;background:#292448;border:1px solid #8776ff;padding:8px 12px;margin:0}
 </style>
 </head>
 <body>
-<header>
-<div class="logo">STAND <span>SURVIVOR</span></div>
-<div id="profile" class="profile hidden">
-<img id="avatar" alt="avatar">
-<span id="name"></span>
-<button id="logout">Sortir</button>
-</div>
-</header>
-<main>
-<section id="login" class="card">
-<h1>STAND SURVIVOR</h1>
-<p>Explore, éveilles ton Stand et deviens le survivant ultime !</p>
-<button class="primary" id="loginBtn">Connexion Google</button>
-</section>
+<canvas id="game"></canvas>
 
-<section id="game" class="hidden">
-<div class="card">
-<h1>Bienvenue <span id="welcome"></span></h1>
-<div class="stat">🪙 <b id="coins">0</b></div>
-<div class="stat">⚡ <b id="energy">100</b></div>
-<div class="stat">📅 <b id="days">0</b></div>
-<div class="stat">🏆 <b id="score">0</b></div>
-<div class="stat">⚔️ <b id="wins">0</b></div>
+<div id="hud">
+ <div class="box">⏱️ <span id="time">00:00</span><br>👾 <span id="kills">0</span></div>
+ <div class="box">⚡ Stand Survivor<br><span id="level">Niveau 1</span></div>
 </div>
+<div id="hpWrap"><div id="hp"></div></div>
+<div id="message"></div>
+<button id="pause">Ⅱ</button>
+<div id="joystick"><div id="stick"></div></div>
 
-<div class="tabs">
-<button class="active" data-tab="explore">🗺️ Zones</button>
-<button data-tab="collection">👤 Stands</button>
-<button data-tab="shop">🛍️ Skins</button>
-<button data-tab="leader">🏆 Top 20</button>
-<button id="adminTab" class="hidden" data-tab="admin">⚙️ Admin</button>
+<div id="overlay">
+ <div class="panel" id="startPanel">
+  <h1>STAND SURVIVOR</h1>
+  <p>Survis aux hordes d'ennemis !</p>
+  <p class="small">Déplace-toi avec le joystick. Ton Stand attaque automatiquement les ennemis proches.</p>
+  <button id="start">JOUER</button>
+ </div>
+ <div class="panel hidden" id="endPanel">
+  <h1>PARTIE TERMINÉE</h1>
+  <p id="endText"></p>
+  <button id="again">REJOUER</button>
+ </div>
+ <div class="panel hidden" id="pausePanel">
+  <h1>PAUSE</h1>
+  <button id="resume">REPRENDRE</button>
+ </div>
 </div>
 
-<section id="explore" class="tab">
-<h2>Explorer</h2>
-<div class="grid" id="zones"></div>
-<button class="gold" id="dayBtn">🌙 Survivre un jour (+énergie/pièces)</button>
-<div id="battle" class="hidden card"></div>
-</section>
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+const overlay=document.getElementById("overlay");
+const startPanel=document.getElementById("startPanel");
+const endPanel=document.getElementById("endPanel");
+const pausePanel=document.getElementById("pausePanel");
+const joystick=document.getElementById("joystick");
+const stick=document.getElementById("stick");
 
-<section id="collection" class="tab hidden">
-<h2>Mes Stands</h2><div class="grid" id="stands"></div>
-</section>
-
-<section id="shop" class="tab hidden">
-<h2>Boutique</h2><div class="grid" id="skins"></div>
-</section>
-
-<section id="leader" class="tab hidden">
-<h2>Top 20 mondial</h2><div class="card" id="ranking">Chargement…</div>
-</section>
-
-<section id="admin" class="tab hidden">
-<h2>Panel Admin</h2>
-<button onclick="adminLoad()">Charger joueurs</button>
-<div id="adminList"></div>
-</section>
-</section>
-<p id="status"></p>
-</main>
-
-<script type="module">
-import {initializeApp} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
-import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
-import {getFirestore,doc,getDoc,setDoc,updateDoc,collection,getDocs,query,orderBy,limit,serverTimestamp} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
-
-/* FIREBASE CONFIG */
-const firebaseConfig={
- apiKey:"AIzaSyBJCLm2fVD-Jkky8qKyYVC3g4tKMw0O4SI",
- authDomain:"stand-survivor-web.firebaseapp.com",
- projectId:"stand-survivor-web",
- storageBucket:"stand-survivor-web.firebasestorage.app",
- messagingSenderId:"590656760560",
- appId:"1:590656760560:web:ae5146de56306fe194b035",
- measurementId:"G-F7MHYPFPS4"
-};
-
-/* ADMIN */
-const ADMIN_EMAILS=["dj.nyioby@gmail.com"];
-const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
-const provider=new GoogleAuthProvider();
-let user=null,player=null,enemy=null,zone=null,log=[],fighting=false;
-const $=id=>document.getElementById(id);
-const admin=()=>user&&ADMIN_EMAILS.includes((user.email||"").toLowerCase());
-const say=t=>$("status").textContent=t;
-const rand=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const standData=[
-{id:"star",name:"Star Platinum",icon:"⭐",power:10,skill:"ORA ORA"},
-{id:"world",name:"The World",icon:"⏳",power:12,skill:"TIME STOP"},
-{id:"queen",name:"Killer Queen",icon:"💣",power:9,skill:"BOMB"},
-{id:"diamond",name:"Crazy Diamond",icon:"💎",power:8,skill:"HEAL"},
-{id:"green",name:"Hierophant Green",icon:"🟢",power:8,skill:"EMERALD"},
-{id:"gold",name:"Gold Experience",icon:"🌟",power:9,skill:"LIFE"},
-{id:"chariot",name:"Silver Chariot",icon:"⚔️",power:10,skill:"RUSH"},
-{id:"red",name:"Magician's Red",icon:"🔥",power:9,skill:"FLAME"}
-];
-const zones=[
-{id:"morioh",name:"Morioh",icon:"🏘️",energy:5,reward:20,enemy:"Rival de Morioh",lvl:1},
-{id:"forest",name:"Forêt mystérieuse",icon:"🌲",energy:10,reward:35,enemy:"Gardien sylvestre",lvl:2},
-{id:"desert",name:"Désert",icon:"🏜️",energy:15,reward:50,enemy:"Nomade",lvl:3},
-{id:"castle",name:"Château antique",icon:"🏰",energy:20,reward:70,enemy:"Protecteur antique",lvl:4}
-];
-const skins=[
-{id:"default",name:"Stand User",icon:"🧑",price:0,color:"#553080"},
-{id:"purple",name:"Purple Aura",icon:"🟣",price:100,color:"#7433bb"},
-{id:"gold",name:"Golden Spirit",icon:"✨",price:250,color:"#ad8328"},
-{id:"pink",name:"Pink Phantom",icon:"🌸",price:400,color:"#a83270"},
-{id:"cosmic",name:"Cosmic User",icon:"🌌",price:700,color:"#283b9c"},
-{id:"shadow",name:"Shadow",icon:"🌑",price:1000,color:"#353535"}
-];
-
-function defaults(){
-return {displayName:user.displayName||"Joueur",photoURL:user.photoURL||"",
-coins:100,energy:100,days:0,wins:0,score:0,stands:[],
-ownedSkins:["default"],equippedSkin:"default"};
+let W,H,dpr;
+function resize(){
+ dpr=Math.min(window.devicePixelRatio||1,2);
+ W=innerWidth;H=innerHeight;
+ canvas.width=W*dpr;canvas.height=H*dpr;
+ ctx.setTransform(dpr,0,0,dpr,0,0);
 }
-async function load(){
-let r=doc(db,"players",user.uid),s=await getDoc(r);
-if(!s.exists()){player=defaults();await setDoc(r,player);}
-else{
-player=s.data();
-player.coins=Number(player.coins||0);
-player.energy=Number(player.energy??100);
-player.days=Number(player.days||0);
-player.wins=Number(player.wins||0);
-player.score=Number(player.score||0);
-player.stands=player.stands||[];
-player.ownedSkins=player.ownedSkins||["default"];
-player.equippedSkin=player.equippedSkin||"default";
-player.displayName=user.displayName||player.displayName;
-player.photoURL=user.photoURL||player.photoURL;
-await setDoc(r,{displayName:player.displayName,photoURL:player.photoURL},{merge:true});
+window.addEventListener("resize",resize);resize();
+
+let player,enemies,shots,particles;
+let running=false,paused=false;
+let elapsed=0,kills=0,level=1,hp=100;
+let last=0,spawnTimer=0,attackTimer=0;
+let move={x:0,y:0};
+let keys={};
+let joystickActive=false,joyId=null,joyCenter={x:0,y:0};
+let bestLocal=Number(localStorage.getItem("ssBest")||0);
+
+function reset(){
+ player={x:W/2,y:H/2,r:17,speed:210};
+ enemies=[];shots=[];particles=[];
+ elapsed=0;kills=0;level=1;hp=100;
+ spawnTimer=0;attackTimer=0;last=0;
+ updateHud();
 }
-await save();render();
+function startGame(){
+ reset();running=true;paused=false;
+ startPanel.classList.add("hidden");
+ endPanel.classList.add("hidden");
+ pausePanel.classList.add("hidden");
+ overlay.classList.add("hidden");
+ last=performance.now();
+ requestAnimationFrame(loop);
 }
-async function save(){
-player.score=player.days*100+player.wins*25;
-player.updatedAt=serverTimestamp();
-await setDoc(doc(db,"players",user.uid),player,{merge:true});
-await setDoc(doc(db,"leaderboard",user.uid),{
-uid:user.uid,displayName:player.displayName,photoURL:player.photoURL||"",
-score:player.score,wins:player.wins,days:player.days,updatedAt:serverTimestamp()
-},{merge:true});
-stats();
+function endGame(){
+ running=false;
+ if(elapsed>bestLocal){bestLocal=elapsed;localStorage.setItem("ssBest",bestLocal)}
+ overlay.classList.remove("hidden");
+ endPanel.classList.remove("hidden");
+ document.getElementById("endText").innerHTML=
+  "Temps : <b>"+formatTime(elapsed)+"</b><br>Ennemis éliminés : <b>"+kills+"</b><br>Record local : <b>"+formatTime(bestLocal)+"</b>";
 }
-function stats(){
-$("coins").textContent=player.coins;$("energy").textContent=player.energy;
-$("days").textContent=player.days;$("score").textContent=player.score;$("wins").textContent=player.wins;
+function formatTime(s){
+ s=Math.floor(s);
+ return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
 }
-function render(){
-stats();renderZones();renderStands();renderSkins();
+function updateHud(){
+ document.getElementById("time").textContent=formatTime(elapsed);
+ document.getElementById("kills").textContent=kills;
+ document.getElementById("level").textContent="Niveau "+level;
+ document.getElementById("hp").style.width=Math.max(0,hp)+"%";
 }
-$("loginBtn").onclick=async()=>{try{await signInWithPopup(auth,provider)}catch(e){say("Erreur connexion : "+e.message)}};
-$("logout").onclick=()=>signOut(auth);
-onAuthStateChanged(auth,async u=>{
-user=u;
-$("login").classList.toggle("hidden",!!u);$("game").classList.toggle("hidden",!u);$("profile").classList.toggle("hidden",!u);
-if(!u)return;
-$("avatar").src=u.photoURL||"";$("name").textContent=u.displayName||"Joueur";$("welcome").textContent=u.displayName||"";
-$("adminTab").classList.toggle("hidden",!admin());
-try{await load()}catch(e){say("Firebase : "+e.message)}
+
+function spawnEnemy(){
+ const edge=Math.floor(Math.random()*4);
+ let x,y;
+ if(edge===0){x=Math.random()*W;y=-25}
+ if(edge===1){x=W+25;y=Math.random()*H}
+ if(edge===2){x=Math.random()*W;y=H+25}
+ if(edge===3){x=-25;y=Math.random()*H}
+ const difficulty=1+elapsed/150;
+ enemies.push({
+  x,y,r:13+Math.random()*5,
+  speed:35+Math.random()*22+difficulty*5,
+  hp:1+Math.floor(elapsed/90),
+  damage:7,
+  color:["#ff5277","#ff944d","#ba68ff","#54d6ff"][Math.floor(Math.random()*4)]
+ });
+}
+function nearestEnemy(){
+ let target=null,dist=Infinity;
+ for(const e of enemies){
+  const d=Math.hypot(e.x-player.x,e.y-player.y);
+  if(d<dist){dist=d;target=e}
+ }
+ return target;
+}
+function attack(){
+ const target=nearestEnemy();
+ if(!target)return;
+ shots.push({x:player.x,y:player.y,target,speed:470,damage:1+Math.floor(level/3),r:6});
+}
+function burst(x,y,color,n=8){
+ for(let i=0;i<n;i++){
+  const a=Math.random()*Math.PI*2;
+  const s=40+Math.random()*130;
+  particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.35+Math.random()*.4,color});
+ }
+}
+function update(dt){
+ elapsed+=dt;
+ spawnTimer-=dt;
+ attackTimer-=dt;
+ const spawnRate=Math.max(.22,1.15-elapsed/220);
+ if(spawnTimer<=0){spawnEnemy();spawnTimer=spawnRate}
+ if(attackTimer<=0){attack();attackTimer=Math.max(.24,.75-level*.025)}
+ // Mouvement
+ let mx=move.x,my=move.y;
+ if(keys["w"]||keys["ArrowUp"])my-=1;
+ if(keys["s"]||keys["ArrowDown"])my+=1;
+ if(keys["a"]||keys["ArrowLeft"])mx-=1;
+ if(keys["d"]||keys["ArrowRight"])mx+=1;
+ const mag=Math.hypot(mx,my);
+ if(mag>1){mx/=mag;my/=mag}
+ player.x=Math.max(player.r,Math.min(W-player.r,player.x+mx*player.speed*dt));
+ player.y=Math.max(player.r,Math.min(H-player.r,player.y+my*player.speed*dt));
+ // Ennemis
+ for(const e of enemies){
+  const dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy)||1;
+  e.x+=dx/d*e.speed*dt;e.y+=dy/d*e.speed*dt;
+  if(d<e.r+player.r){
+   hp-=e.damage*dt;
+   if(hp<=0){hp=0;updateHud();endGame();return}
+  }
+ }
+ // Projectiles
+ for(const s of shots){
+  if(!s.target||!enemies.includes(s.target)){s.dead=true;continue}
+  const dx=s.target.x-s.x,dy=s.target.y-s.y,d=Math.hypot(dx,dy)||1;
+  s.x+=dx/d*s.speed*dt;s.y+=dy/d*s.speed*dt;
+  if(d<s.target.r+s.r){
+   s.target.hp-=s.damage;s.dead=true;
+   burst(s.target.x,s.target.y,s.target.color,4);
+   if(s.target.hp<=0){
+    burst(s.target.x,s.target.y,s.target.color,12);
+    enemies=enemies.filter(e=>e!==s.target);
+    kills++;
+    if(kills%10===0){level++;hp=Math.min(100,hp+8);showMessage("NIVEAU "+level+" !")}
+   }
+  }
+ }
+ shots=shots.filter(s=>!s.dead);
+ // Particules
+ for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;p.vx*=.96;p.vy*=.96}
+ particles=particles.filter(p=>p.life>0);
+ updateHud();
+}
+let messageTimer=0;
+function showMessage(txt){const m=document.getElementById("message");m.textContent=txt;messageTimer=1.6}
+function draw(){
+ ctx.clearRect(0,0,W,H);
+ // grille
+ ctx.strokeStyle="#252541";ctx.lineWidth=1;
+ const grid=42;
+ for(let x=0;x<W;x+=grid){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}
+ for(let y=0;y<H;y+=grid){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+ // décor cercles
+ ctx.strokeStyle="#483a8755";
+ ctx.beginPath();ctx.arc(W/2,H/2,Math.min(W,H)*.32,0,Math.PI*2);ctx.stroke();
+ // Ennemis
+ for(const e of enemies){
+  ctx.shadowBlur=15;ctx.shadowColor=e.color;
+  ctx.fillStyle=e.color;ctx.beginPath();ctx.arc(e.x,e.y,e.r,0,Math.PI*2);ctx.fill();
+  ctx.shadowBlur=0;
+  ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(e.x-4,e.y-3,2,0,Math.PI*2);ctx.arc(e.x+4,e.y-3,2,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#260d1b";ctx.fillRect(e.x-e.r,e.y-e.r-6,e.r*2,3);
+  ctx.fillStyle="#ff5d83";ctx.fillRect(e.x-e.r,e.y-e.r-6,e.r*2*Math.max(0,e.hp/(1+Math.floor(elapsed/90))),3);
+ }
+ // Projectiles
+ for(const s of shots){ctx.shadowBlur=12;ctx.shadowColor="#b99aff";ctx.fillStyle="#d4b8ff";ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0}
+ // Stand aura and player
+ ctx.shadowBlur=24;ctx.shadowColor="#9b72ff";
+ ctx.fillStyle="#7e5cff44";ctx.beginPath();ctx.arc(player.x,player.y,29,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#9f88ff";ctx.beginPath();ctx.arc(player.x,player.y,player.r,0,Math.PI*2);ctx.fill();
+ ctx.shadowBlur=0;
+ ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(player.x-5,player.y-4,3,0,Math.PI*2);ctx.arc(player.x+5,player.y-4,3,0,Math.PI*2);ctx.fill();
+ // particules
+ for(const p of particles){ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1}
+}
+function loop(now){
+ if(!running||paused)return;
+ const dt=Math.min(.04,(now-last)/1000||0);last=now;
+ update(dt);draw();
+ if(messageTimer>0){messageTimer-=dt;if(messageTimer<=0)document.getElementById("message").textContent=""}
+ if(running)requestAnimationFrame(loop);
+}
+
+// Joystick tactile
+function setJoystick(e){
+ const rect=joystick.getBoundingClientRect();
+ const cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
+ let dx=e.clientX-cx,dy=e.clientY-cy;
+ const max=38,dist=Math.hypot(dx,dy);
+ if(dist>max){dx=dx/dist*max;dy=dy/dist*max}
+ move={x:dx/max,y:dy/max};
+ stick.style.transform=`translate(${dx}px,${dy}px)`;
+}
+joystick.addEventListener("pointerdown",e=>{
+ e.preventDefault();joystickActive=true;joyId=e.pointerId;
+ joystick.setPointerCapture(e.pointerId);setJoystick(e);
 });
-document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{
-document.querySelectorAll("[data-tab]").forEach(x=>x.classList.remove("active"));
-document.querySelectorAll(".tab").forEach(x=>x.classList.add("hidden"));
-b.classList.add("active");$(b.dataset.tab).classList.remove("hidden");
-if(b.dataset.tab==="leader")loadRanking();
-});
-function renderZones(){
-$("zones").innerHTML=zones.map(z=>`<div class="card zone"><h3>${z.icon} ${z.name}</h3><p>Énergie ${z.energy} · Récompense ${z.reward}</p><button class="primary" onclick="explore('${z.id}')">Explorer</button></div>`).join("");
-}
-function renderStands(){
-$("stands").innerHTML=standData.map(s=>`<div class="card"><h3>${s.icon} ${s.name}</h3><p>Puissance ${s.power}</p><p>${s.skill}</p>${player.stands.includes(s.id)?"✅ Possédé":"🔒 Non découvert"}</div>`).join("");
-}
-function renderSkins(){
-$("skins").innerHTML=skins.map(s=>{
-let owned=player.ownedSkins.includes(s.id),equipped=player.equippedSkin===s.id;
-return `<div class="card"><div style="background:${s.color};padding:25px;border-radius:10px;text-align:center;font-size:30px">${s.icon}</div><h3>${s.name}</h3><p>🪙 ${s.price}</p>${equipped?"<button disabled>Équipé</button>":owned?`<button onclick="equip('${s.id}')">Équiper</button>`:`<button class="gold" onclick="buy('${s.id}')">Acheter</button>`}</div>`;
-}).join("");
-}
-window.explore=async id=>{
-if(fighting)return;
-zone=zones.find(z=>z.id===id);
-if(player.energy<zone.energy){say("Énergie insuffisante. Survis un jour pour récupérer.");return}
-player.energy-=zone.energy;
-if(Math.random()<.30){
-let missing=standData.filter(s=>!player.stands.includes(s.id));
-if(missing.length){let got=missing[rand(0,missing.length-1)];player.stands.push(got.id);say("Relique trouvée ! Stand obtenu : "+got.name)}
-else{player.coins+=25;say("Relique en double : +25 pièces")}
-}else say("Pas de relique cette fois…");
-enemy={name:zone.enemy,hp:50+zone.lvl*20,max:50+zone.lvl*20,power:5+zone.lvl*3};
-log=["Un "+enemy.name+" apparaît !"];fighting=true;renderBattle();
+joystick.addEventListener("pointermove",e=>{if(joystickActive&&e.pointerId===joyId)setJoystick(e)});
+function releaseJoy(){joystickActive=false;joyId=null;move={x:0,y:0};stick.style.transform="translate(0,0)"}
+joystick.addEventListener("pointerup",releaseJoy);
+joystick.addEventListener("pointercancel",releaseJoy);
+
+window.addEventListener("keydown",e=>{keys[e.key]=true});
+window.addEventListener("keyup",e=>{keys[e.key]=false});
+
+document.getElementById("start").onclick=startGame;
+document.getElementById("again").onclick=startGame;
+document.getElementById("pause").onclick=()=>{
+ if(!running)return;
+ paused=true;overlay.classList.remove("hidden");pausePanel.classList.remove("hidden");
 };
-function renderBattle(){
-let b=$("battle");b.classList.remove("hidden");
-if(!fighting){b.innerHTML=`<h2>Combat terminé</h2><p>${esc(log.at(-1)||"")}</p>`;return}
-let s=standData.find(s=>player.stands.includes(s.id))||standData[0];
-b.innerHTML=`<h2>⚔️ ${esc(enemy.name)}</h2><p>PV ${enemy.hp}/${enemy.max}</p><div class="bar"><div style="width:${enemy.hp/enemy.max*100}%"></div></div><h3>${s.icon} ${s.name}</h3><p>Puissance ${s.power}</p><div class="grid"><button class="primary" onclick="action('attack')">👊 Attaquer</button><button class="gold" onclick="action('skill')">✨ ${s.skill}</button><button onclick="action('rest')">🛡️ Défendre</button></div><h3>Journal</h3><div class="log">${log.slice(-10).map(x=>"<p>"+esc(x)+"</p>").join("")}</div>`;
-}
-window.action=async type=>{
-if(!fighting)return;
-let s=standData.find(s=>player.stands.includes(s.id))||standData[0],d=0;
-if(type==="attack"){d=rand(8,15)+s.power;log.push(`${s.name} attaque : ${d} dégâts.`)}
-if(type==="skill"){
-if(s.id==="diamond"||s.id==="gold"){player.energy=Math.min(100,player.energy+20);d=rand(5,10)+s.power;log.push(`${s.skill} : énergie restaurée !`)}
-else{d=rand(15,24)+s.power*2;log.push(`${s.skill} : ${d} dégâts !`)}
-}
-if(type==="rest"){player.energy=Math.min(100,player.energy+10);d=rand(3,6);log.push("Défense : +10 énergie.")}
-enemy.hp=Math.max(0,enemy.hp-d);
-if(enemy.hp<=0){fighting=false;let reward=zone.reward+rand(5,15);player.coins+=reward;player.wins++;log.push(`Victoire ! +${reward} pièces.`);await save();renderBattle();return}
-let hit=Math.max(1,enemy.power-rand(0,3));player.energy=Math.max(0,player.energy-hit);log.push(`Riposte : -${hit} énergie.`);
-if(player.energy<=0){fighting=false;player.energy=10;player.coins=Math.max(0,player.coins-10);log.push("Épuisement ! Combat perdu.");await save();renderBattle();return}
-await save();renderBattle();
+document.getElementById("resume").onclick=()=>{
+ paused=false;overlay.classList.add("hidden");pausePanel.classList.add("hidden");
+ last=performance.now();requestAnimationFrame(loop);
 };
-$("dayBtn").onclick=async()=>{
-if(fighting)return say("Termine ton combat d'abord.");
-player.days++;player.energy=Math.min(100,player.energy+35);
-let reward=20+player.days*5;player.coins+=reward;
-say(`Jour ${player.days} survécu : +${reward} pièces, +35 énergie.`);await save();
-};
-window.buy=async id=>{
-let s=skins.find(s=>s.id===id);if(!s||player.ownedSkins.includes(id))return;
-if(player.coins<s.price)return say("Pas assez de pièces.");
-player.coins-=s.price;player.ownedSkins.push(id);await save();renderSkins();say("Skin acheté !");
-};
-window.equip=async id=>{
-if(!player.ownedSkins.includes(id))return;
-player.equippedSkin=id;await save();renderSkins();say("Skin équipé !");
-};
-async function loadRanking(){
-let box=$("ranking");box.textContent="Chargement…";
-try{let q=query(collection(db,"leaderboard"),orderBy("score","desc"),limit(20)),snap=await getDocs(q);
-box.innerHTML=snap.docs.map((d,i)=>{let p=d.data();return `<div class="card">#${i+1} <b>${esc(p.displayName)}</b> — ${p.score||0} points<br><span class="small">${p.days||0} jours · ${p.wins||0} victoires</span></div>`}).join("")||"Aucun score";
-}catch(e){box.textContent="Erreur : "+e.message}
-}
-window.adminLoad=async()=>{
-if(!admin())return say("Accès refusé.");
-let box=$("adminList");box.textContent="Chargement…";
-try{
-let snap=await getDocs(collection(db,"players"));box.innerHTML="";
-snap.forEach(d=>{
-let p=d.data(),uid=d.id;
-let div=document.createElement("div");div.className="card";
-div.innerHTML=`<b>${esc(p.displayName||"Joueur")}</b><p>UID : ${esc(uid)}</p><p>Pièces : ${p.coins||0}</p><input id="coins-${uid}" type="number" value="${p.coins||0}"><select id="skin-${uid}">${skins.map(s=>`<option value="${s.id}">${s.name}</option>`).join("")}</select><button onclick="adminUpdate('${uid}')">Modifier / donner skin</button>`;
-box.appendChild(div);
-});
-}catch(e){box.textContent="Erreur admin : "+e.message}
-};
-window.adminUpdate=async uid=>{
-if(!admin())return;
-let amount=Number($("coins-"+uid).value),skin=$("skin-"+uid).value;
-if(!Number.isFinite(amount)||amount<0)return say("Montant invalide.");
-let r=doc(db,"players",uid),s=await getDoc(r);if(!s.exists())return;
-let p=s.data(),owned=p.ownedSkins||["default"];if(!owned.includes(skin))owned.push(skin);
-await updateDoc(r,{coins:amount,ownedSkins:owned,updatedAt:serverTimestamp()});
-say("Joueur modifié.");adminLoad();
-};
-renderZones();
+draw();
 </script>
 </body>
-  </html>
-  
+</html>
