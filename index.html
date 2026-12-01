@@ -482,7 +482,14 @@ window.addEventListener("keydown",e=>{keys[e.key]=true});
 window.addEventListener("keyup",e=>{keys[e.key]=false});
 
 // ===== BOUTONS =====
-document.getElementById("start").onclick=startGame;
+document.getElementById("start").addEventListener("click", function(){
+  alert("Le bouton JOUER fonctionne !");
+  try {
+    startGame();
+  } catch (e) {
+    alert("Erreur du jeu : " + e.message);
+  }
+});;
 document.getElementById("again").onclick=startGame;
 
 document.getElementById("pause").onclick=()=>{
