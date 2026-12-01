@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -20,7 +21,7 @@ canvas{display:block;width:100vw;height:100dvh;background:#101020}
 #stick{width:48px;height:48px;border-radius:50%;background:#a18affcc;border:2px solid #fff4;box-shadow:0 0 15px #8b75ff}
 button{border:0;border-radius:12px;padding:13px 20px;background:linear-gradient(90deg,#6754ff,#b34dff);color:white;font-size:16px;font-weight:bold;margin-top:10px}
 #pause{position:fixed;top:12px;right:12px;pointer-events:auto;background:#292448;border:1px solid #8776ff;padding:8px 12px;margin:0}
-#overlay{position:fixed;inset:0;background:#080812eF;display:flex;align-items:center;justify-content:center;padding:15px;z-index:5}
+#overlay{position:fixed;inset:0;background:#080812ef;display:flex;align-items:center;justify-content:center;padding:15px;z-index:5}
 .panel{max-width:460px;width:100%;background:#17172a;border:1px solid #705bff;border-radius:20px;padding:22px;text-align:center;box-shadow:0 0 40px #5544aa44;max-height:90dvh;overflow:auto}
 h1{color:#b5a6ff;margin:0 0 8px;font-size:30px}
 .small{color:#aaa;font-size:13px;line-height:1.6}
@@ -32,6 +33,7 @@ h1{color:#b5a6ff;margin:0 0 8px;font-size:30px}
 </style>
 </head>
 <body>
+
 <canvas id="game"></canvas>
 
 <div id="hud">
@@ -75,6 +77,9 @@ h1{color:#b5a6ff;margin:0 0 8px;font-size:30px}
 </div>
 
 <script>
+"use strict";
+
+// ===== INITIALISATION =====
 const canvas=document.getElementById("game");
 const ctx=canvas.getContext("2d");
 const overlay=document.getElementById("overlay");
@@ -85,16 +90,12 @@ const endPanel=document.getElementById("endPanel");
 const joystick=document.getElementById("joystick");
 const stick=document.getElementById("stick");
 
-let W,H,dpr;
-function resize(){
- dpr=Math.min(window.devicePixelRatio||1,2);
- W=innerWidth;H=innerHeight;
- canvas.width=W*dpr;canvas.height=H*dpr;
- ctx.setTransform(dpr,0,0,dpr,0,0);
-}
-addEventListener("resize",resize);resize();
+let W=innerWidth,H=innerHeight,dpr=1;
 
-let player,enemies,shots,orbs,particles;
+// CORRECTION : joueur et tableaux initialisés dès le départ
+let player={x:0,y:0,r:17};
+let enemies=[],shots=[],orbs=[],particles=[];
+
 let running=false,paused=false,leveling=false;
 let elapsed=0,kills=0,level=1,hp=100,maxHP=100;
 let exp=0,expNeed=5,last=0,spawnTimer=0,attackTimer=0;
@@ -104,6 +105,16 @@ let upgrades={damage:1,attackSpeed:1,speed:210,magnet:45,range:420};
 let bestLocal=Number(localStorage.getItem("ssBestV2")||0);
 let messageTimer=0;
 
+function resize(){
+ dpr=Math.min(window.devicePixelRatio||1,2);
+ W=innerWidth;H=innerHeight;
+ canvas.width=W*dpr;canvas.height=H*dpr;
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+addEventListener("resize",resize);
+resize();
+
+// ===== RESET / DÉMARRAGE =====
 function reset(){
  player={x:0,y:0,r:17};
  enemies=[];shots=[];orbs=[];particles=[];
@@ -113,8 +124,10 @@ function reset(){
  leveling=false;paused=false;last=0;
  updateHud();
 }
+
 function startGame(){
- reset();running=true;
+ reset();
+ running=true;
  startPanel.classList.add("hidden");
  endPanel.classList.add("hidden");
  pausePanel.classList.add("hidden");
@@ -123,10 +136,12 @@ function startGame(){
  last=performance.now();
  requestAnimationFrame(loop);
 }
+
 function formatTime(s){
  s=Math.floor(s);
  return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
 }
+
 function updateHud(){
  document.getElementById("time").textContent=formatTime(elapsed);
  document.getElementById("kills").textContent=kills;
@@ -135,34 +150,49 @@ function updateHud(){
  document.getElementById("hp").style.width=Math.max(0,hp/maxHP*100)+"%";
  document.getElementById("xp").style.width=Math.max(0,exp/expNeed*100)+"%";
 }
+
 function endGame(){
  running=false;
- if(elapsed>bestLocal){bestLocal=elapsed;localStorage.setItem("ssBestV2",bestLocal)}
+ if(elapsed>bestLocal){
+  bestLocal=elapsed;
+  localStorage.setItem("ssBestV2",bestLocal);
+ }
  overlay.classList.remove("hidden");
+ startPanel.classList.add("hidden");
+ upgradePanel.classList.add("hidden");
+ pausePanel.classList.add("hidden");
  endPanel.classList.remove("hidden");
  document.getElementById("endText").innerHTML=
  "Temps : <b>"+formatTime(elapsed)+"</b><br>Éliminations : <b>"+kills+"</b><br>Niveau : <b>"+level+"</b><br>Record local : <b>"+formatTime(bestLocal)+"</b>";
 }
 
-// Caméra : le joueur reste au centre, le monde défile.
-function camera(){return{x:player.x-W/2,y:player.y-H/2}}
-function toScreen(x,y){const c=camera();return{x:x-c.x,y:y-c.y}}
+// ===== CAMÉRA =====
+function camera(){
+ return {x:player.x-W/2,y:player.y-H/2};
+}
+function toScreen(x,y){
+ const c=camera();
+ return {x:x-c.x,y:y-c.y};
+}
 
+// ===== ENNEMIS =====
 function spawnEnemy(){
  const angle=Math.random()*Math.PI*2;
  const distance=Math.max(W,H)*.65+100;
  const x=player.x+Math.cos(angle)*distance;
  const y=player.y+Math.sin(angle)*distance;
  const difficulty=1+elapsed/130;
+ const enemyHP=1+Math.floor(elapsed/90);
+
  enemies.push({
   x,y,r:13+Math.random()*5,
   speed:35+Math.random()*22+difficulty*5,
-  hp:1+Math.floor(elapsed/90),
-  maxHp:1+Math.floor(elapsed/90),
+  hp:enemyHP,maxHp:enemyHP,
   damage:8,
   color:["#ff5277","#ff944d","#ba68ff","#54d6ff"][Math.floor(Math.random()*4)]
  });
 }
+
 function nearestEnemy(){
  let target=null,dist=upgrades.range;
  for(const e of enemies){
@@ -171,72 +201,91 @@ function nearestEnemy(){
  }
  return target;
 }
+
 function attack(){
  const target=nearestEnemy();
  if(!target)return;
  shots.push({x:player.x,y:player.y,target,speed:500,damage:upgrades.damage,r:6});
 }
+
+// ===== PARTICULES ET EXP =====
 function burst(x,y,color,n=8){
  for(let i=0;i<n;i++){
   const a=Math.random()*Math.PI*2,s=40+Math.random()*130;
   particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.35+Math.random()*.4,color});
  }
 }
+
 function dropOrb(x,y,value=1){
  orbs.push({x,y,r:7,value,color:"#48eaff"});
 }
+
 function showMessage(txt){
  const m=document.getElementById("message");
- m.textContent=txt;messageTimer=1.6;
+ m.textContent=txt;
+ messageTimer=1.6;
 }
 
+// ===== AMÉLIORATIONS =====
 const upgradePool=[
- {id:"damage",name:"💥 Puissance",desc:"+1 dégât par attaque",apply(){upgrades.damage++;}},
- {id:"attackSpeed",name:"⚡ Vitesse d'attaque",desc:"Attaques plus rapides",apply(){upgrades.attackSpeed*=1.22;}},
- {id:"speed",name:"🏃 Vitesse",desc:"+25 vitesse de déplacement",apply(){upgrades.speed+=25;}},
- {id:"health",name:"❤️ Vitalité",desc:"+20 PV max et soin",apply(){maxHP+=20;hp=Math.min(maxHP,hp+35);}},
- {id:"magnet",name:"🧲 Attraction",desc+"Récupération des orbes plus loin",apply(){upgrades.magnet+=35;}},
- {id:"range",name:"🔮 Portée",desc+"Ton Stand vise plus loin",apply(){upgrades.range+=90;}}
+ {name:"💥 Puissance",desc:"+1 dégât par attaque",apply(){upgrades.damage++;}},
+ {name:"⚡ Vitesse d'attaque",desc:"Attaques plus rapides",apply(){upgrades.attackSpeed*=1.22;}},
+ {name:"🏃 Vitesse",desc:"+25 vitesse de déplacement",apply(){upgrades.speed+=25;}},
+ {name:"❤️ Vitalité",desc:"+20 PV max et soin",apply(){maxHP+=20;hp=Math.min(maxHP,hp+35);}},
+ {name:"🧲 Attraction",desc:"Récupération des orbes plus loin",apply(){upgrades.magnet+=35;}},
+ {name:"🔮 Portée",desc+"Ton Stand vise plus loin",apply(){upgrades.range+=90;}}
 ];
+
 function chooseUpgrades(){
  const choices=[...upgradePool].sort(()=>Math.random()-.5).slice(0,3);
  const container=document.getElementById("upgradeCards");
  container.innerHTML="";
+
  choices.forEach(u=>{
   const b=document.createElement("button");
   b.className="card";
   b.innerHTML="<strong>"+u.name+"</strong><span>"+u.desc+"</span>";
   b.onclick=()=>{
-   u.apply();leveling=false;
+   u.apply();
+   leveling=false;
    overlay.classList.add("hidden");
    upgradePanel.classList.add("hidden");
-   updateHud();last=performance.now();
+   updateHud();
+   last=performance.now();
    requestAnimationFrame(loop);
   };
   container.appendChild(b);
  });
+
  leveling=true;
  overlay.classList.remove("hidden");
  upgradePanel.classList.remove("hidden");
 }
+
 function gainExp(value){
  exp+=value;
- while(exp>=expNeed){
-  exp-=expNeed;level++;
+ if(exp>=expNeed){
+  exp-=expNeed;
+  level++;
   expNeed=Math.ceil(expNeed*1.35+2);
   chooseUpgrades();
-  break;
  }
  updateHud();
 }
 
+// ===== MISE À JOUR DU JEU =====
 function update(dt){
  elapsed+=dt;
  spawnTimer-=dt;
  attackTimer-=dt;
+
  const spawnRate=Math.max(.22,1.1-elapsed/200);
  if(spawnTimer<=0){spawnEnemy();spawnTimer=spawnRate}
- if(attackTimer<=0){attack();attackTimer=Math.max(.18,.72/upgrades.attackSpeed)}
+ if(attackTimer<=0){
+  attack();
+  attackTimer=Math.max(.18,.72/upgrades.attackSpeed);
+ }
+
  // Déplacement
  let mx=move.x,my=move.y;
  if(keys["w"]||keys["ArrowUp"])my-=1;
@@ -247,20 +296,28 @@ function update(dt){
  if(mag>1){mx/=mag;my/=mag}
  player.x+=mx*upgrades.speed*dt;
  player.y+=my*upgrades.speed*dt;
+
  // Ennemis
  for(const e of enemies){
   const dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy)||1;
-  e.x+=dx/d*e.speed*dt;e.y+=dy/d*e.speed*dt;
+  e.x+=dx/d*e.speed*dt;
+  e.y+=dy/d*e.speed*dt;
   if(d<e.r+player.r)hp-=e.damage*dt;
  }
- if(hp<=0){hp=0;updateHud();endGame();return}
+
+ if(hp<=0){
+  hp=0;updateHud();endGame();return;
+ }
+
  // Projectiles
  for(const s of shots){
   if(!s.target||!enemies.includes(s.target)){s.dead=true;continue}
   const dx=s.target.x-s.x,dy=s.target.y-s.y,d=Math.hypot(dx,dy)||1;
-  s.x+=dx/d*s.speed*dt;s.y+=dy/d*s.speed*dt;
+  s.x+=dx/d*s.speed*dt;
+  s.y+=dy/d*s.speed*dt;
   if(d<s.target.r+s.r){
-   s.target.hp-=s.damage;s.dead=true;
+   s.target.hp-=s.damage;
+   s.dead=true;
    burst(s.target.x,s.target.y,s.target.color,3);
    if(s.target.hp<=0){
     burst(s.target.x,s.target.y,s.target.color,10);
@@ -272,69 +329,128 @@ function update(dt){
   }
  }
  shots=shots.filter(s=>!s.dead);
+
  // Orbes : attraction et ramassage
  for(const o of orbs){
   const dx=player.x-o.x,dy=player.y-o.y,d=Math.hypot(dx,dy)||1;
-  if(d<upgrades.magnet){o.x+=dx/d*230*dt;o.y+=dy/d*230*dt}
-  if(d<player.r+o.r+8){o.dead=true;gainExp(o.value)}
+  if(d<upgrades.magnet){
+   o.x+=dx/d*230*dt;
+   o.y+=dy/d*230*dt;
+  }
+  if(d<player.r+o.r+8){
+   o.dead=true;
+   gainExp(o.value);
+  }
  }
  orbs=orbs.filter(o=>!o.dead);
+
  // Particules
- for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;p.vx*=.96;p.vy*=.96}
+ for(const p of particles){
+  p.x+=p.vx*dt;p.y+=p.vy*dt;
+  p.life-=dt;p.vx*=.96;p.vy*=.96;
+ }
  particles=particles.filter(p=>p.life>0);
  updateHud();
 }
 
-// Dessin caméra / monde
+// ===== DESSIN =====
 function draw(){
  ctx.clearRect(0,0,W,H);
+
  const c=camera(),grid=48;
- ctx.strokeStyle="#252541";ctx.lineWidth=1;
- const offsetX=(( -c.x)%grid+grid)%grid;
- const offsetY=(( -c.y)%grid+grid)%grid;
- for(let x=offsetX;x<W;x+=grid){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}
- for(let y=offsetY;y<H;y+=grid){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
- // Cercles de décor
+ ctx.strokeStyle="#252541";
+ ctx.lineWidth=1;
+ const offsetX=((-c.x)%grid+grid)%grid;
+ const offsetY=((-c.y)%grid+grid)%grid;
+
+ for(let x=offsetX;x<W;x+=grid){
+  ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();
+ }
+ for(let y=offsetY;y<H;y+=grid){
+  ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();
+ }
+
+ // Décor
  const center=toScreen(0,0);
  ctx.strokeStyle="#483a8755";
- ctx.beginPath();ctx.arc(center.x,center.y,Math.min(W,H)*.32,0,Math.PI*2);ctx.stroke();
+ ctx.beginPath();
+ ctx.arc(center.x,center.y,Math.min(W,H)*.32,0,Math.PI*2);
+ ctx.stroke();
+
  // Orbes
  for(const o of orbs){
   const p=toScreen(o.x,o.y);
   ctx.shadowBlur=14;ctx.shadowColor=o.color;
-  ctx.fillStyle=o.color;ctx.beginPath();ctx.arc(p.x,p.y,o.r,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=o.color;
+  ctx.beginPath();ctx.arc(p.x,p.y,o.r,0,Math.PI*2);ctx.fill();
   ctx.shadowBlur=0;
  }
+
  // Ennemis
  for(const e of enemies){
   const p=toScreen(e.x,e.y);
   ctx.shadowBlur=13;ctx.shadowColor=e.color;
-  ctx.fillStyle=e.color;ctx.beginPath();ctx.arc(p.x,p.y,e.r,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=e.color;
+  ctx.beginPath();ctx.arc(p.x,p.y,e.r,0,Math.PI*2);ctx.fill();
   ctx.shadowBlur=0;
-  ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(p.x-4,p.y-3,2,0,Math.PI*2);ctx.arc(p.x+4,p.y-3,2,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle="#222";ctx.fillRect(p.x-e.r,p.y-e.r-7,e.r*2,4);
-  ctx.fillStyle="#ff5d83";ctx.fillRect(p.x-e.r,p.y-e.r-7,e.r*2*Math.max(0,e.hp/e.maxHp),4);
+  ctx.fillStyle="#fff";
+  ctx.beginPath();
+  ctx.arc(p.x-4,p.y-3,2,0,Math.PI*2);
+  ctx.arc(p.x+4,p.y-3,2,0,Math.PI*2);
+  ctx.fill();
+  ctx.fillStyle="#222";
+  ctx.fillRect(p.x-e.r,p.y-e.r-7,e.r*2,4);
+  ctx.fillStyle="#ff5d83";
+  ctx.fillRect(p.x-e.r,p.y-e.r-7,e.r*2*Math.max(0,e.hp/e.maxHp),4);
  }
+
  // Projectiles
- for(const s of shots){const p=toScreen(s.x,s.y);ctx.shadowBlur=12;ctx.shadowColor="#b99aff";ctx.fillStyle="#d4b8ff";ctx.beginPath();ctx.arc(p.x,p.y,s.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0}
- // Stand aura
+ for(const s of shots){
+  const p=toScreen(s.x,s.y);
+  ctx.shadowBlur=12;ctx.shadowColor="#b99aff";
+  ctx.fillStyle="#d4b8ff";
+  ctx.beginPath();ctx.arc(p.x,p.y,s.r,0,Math.PI*2);ctx.fill();
+  ctx.shadowBlur=0;
+ }
+
+ // Joueur et aura
  ctx.shadowBlur=24;ctx.shadowColor="#9b72ff";
- ctx.fillStyle="#7e5cff44";ctx.beginPath();ctx.arc(W/2,H/2,29,0,Math.PI*2);ctx.fill();
- ctx.fillStyle="#9f88ff";ctx.beginPath();ctx.arc(W/2,H/2,player.r,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#7e5cff44";
+ ctx.beginPath();ctx.arc(W/2,H/2,29,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#9f88ff";
+ ctx.beginPath();ctx.arc(W/2,H/2,player.r,0,Math.PI*2);ctx.fill();
  ctx.shadowBlur=0;
- ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(W/2-5,H/2-4,3,0,Math.PI*2);ctx.arc(W/2+5,H/2-4,3,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#fff";
+ ctx.beginPath();
+ ctx.arc(W/2-5,H/2-4,3,0,Math.PI*2);
+ ctx.arc(W/2+5,H/2-4,3,0,Math.PI*2);
+ ctx.fill();
+
  // Particules
- for(const p of particles){const q=toScreen(p.x,p.y);ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(q.x,q.y,3,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1}
+ for(const p of particles){
+  const q=toScreen(p.x,p.y);
+  ctx.globalAlpha=Math.max(0,p.life);
+  ctx.fillStyle=p.color;
+  ctx.beginPath();ctx.arc(q.x,q.y,3,0,Math.PI*2);ctx.fill();
+  ctx.globalAlpha=1;
+ }
 }
+
+// ===== BOUCLE =====
 function loop(now){
  if(!running||paused||leveling)return;
- const dt=Math.min(.04,(now-last)/1000||0);last=now;
- update(dt);draw();
- if(messageTimer>0){messageTimer-=dt;if(messageTimer<=0)document.getElementById("message").textContent=""}
+ const dt=Math.min(.04,(now-last)/1000||0);
+ last=now;
+ update(dt);
+ draw();
+ if(messageTimer>0){
+  messageTimer-=dt;
+  if(messageTimer<=0)document.getElementById("message").textContent="";
+ }
  if(running&&!paused&&!leveling)requestAnimationFrame(loop);
 }
 
-// Joystick tactile
+// ===== JOYSTICK =====
 function setJoystick(e){
  const rect=joystick.getBoundingClientRect();
  const cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
@@ -344,27 +460,47 @@ function setJoystick(e){
  move={x:dx/max,y:dy/max};
  stick.style.transform=`translate(${dx}px,${dy}px)`;
 }
+
 joystick.addEventListener("pointerdown",e=>{
- e.preventDefault();joystickActive=true;joyId=e.pointerId;
- joystick.setPointerCapture(e.pointerId);setJoystick(e);
+ e.preventDefault();
+ joystickActive=true;joyId=e.pointerId;
+ joystick.setPointerCapture(e.pointerId);
+ setJoystick(e);
 });
-joystick.addEventListener("pointermove",e=>{if(joystickActive&&e.pointerId===joyId)setJoystick(e)});
-function releaseJoy(){joystickActive=false;joyId=null;move={x:0,y:0};stick.style.transform="translate(0,0)"}
+joystick.addEventListener("pointermove",e=>{
+ if(joystickActive&&e.pointerId===joyId)setJoystick(e);
+});
+function releaseJoy(){
+ joystickActive=false;joyId=null;
+ move={x:0,y:0};
+ stick.style.transform="translate(0,0)";
+}
 joystick.addEventListener("pointerup",releaseJoy);
 joystick.addEventListener("pointercancel",releaseJoy);
+
 window.addEventListener("keydown",e=>{keys[e.key]=true});
 window.addEventListener("keyup",e=>{keys[e.key]=false});
 
+// ===== BOUTONS =====
 document.getElementById("start").onclick=startGame;
 document.getElementById("again").onclick=startGame;
+
 document.getElementById("pause").onclick=()=>{
  if(!running||leveling)return;
- paused=true;overlay.classList.remove("hidden");pausePanel.classList.remove("hidden");
+ paused=true;
+ overlay.classList.remove("hidden");
+ pausePanel.classList.remove("hidden");
 };
+
 document.getElementById("resume").onclick=()=>{
- paused=false;overlay.classList.add("hidden");pausePanel.classList.add("hidden");
- last=performance.now();requestAnimationFrame(loop);
+ paused=false;
+ overlay.classList.add("hidden");
+ pausePanel.classList.add("hidden");
+ last=performance.now();
+ requestAnimationFrame(loop);
 };
+
+// Initialisation sans crash : joueur déjà créé
 draw();
 </script>
 </body>
